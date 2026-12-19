@@ -14,25 +14,21 @@ Push this folder to a GitHub/GitLab/Bitbucket repository.
 | `NEXT_PUBLIC_SITE_URL` | `https://deutschmaster.app` | yes (SEO, sitemap) |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | `hello@deutschmaster.app` | recommended |
 | `NEXT_PUBLIC_ADSENSE_CLIENT` + `NEXT_PUBLIC_ADSENSE_SLOT_*` | see ADSENSE.md | optional |
-| `ANDROID_PACKAGE_NAME`, `ANDROID_SHA256_FINGERPRINTS` | see ANDROID.md | for the Android app |
 
 3. Deploy. Then add your custom domain under **Settings → Domains**.
-4. Update **Supabase → Authentication → URL Configuration** (Site URL + `/auth/callback` redirect) and the
-   **Google OAuth client** origins with the final domain.
 
 `NEXT_PUBLIC_*` values are baked in at build time — **redeploy after changing them**.
 
 ## 3. Production checklist
-- [ ] Sign in with Google on the live domain, finish a lesson, reload: XP and lesson progress persist.
-- [ ] Sign in on a second device: the same progress appears.
+- [ ] Finish a lesson, reload: XP and lesson progress persist (saved on the device).
+- [ ] Settings → Reset progress clears it.
 - [ ] `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest` load.
 - [ ] Submit the sitemap in Google Search Console.
-- [ ] Google OAuth consent screen is **In production** (not Testing).
 - [ ] Privacy policy and terms reviewed for your jurisdiction; contact email set.
 - [ ] Have a native speaker review `supabase/seed/vocabulary.csv`.
 
 ## 4. Online-only behaviour
-- Content and progress load live from Supabase; nothing is stored for offline use.
+- Lesson content loads live from Supabase; nothing is stored for offline use. Learning progress is saved on the learner's device (browser storage or the Android app's private storage).
 - If the connection drops, a full-screen *“Internet connection required. Please reconnect to continue learning.”*
   message appears; it disappears automatically when the connection returns.
 - `public/sw.js` never caches. It only shows the same message if a page is opened without a connection

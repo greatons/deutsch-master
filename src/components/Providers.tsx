@@ -1,11 +1,9 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
 import { Toaster } from 'sonner';
 import { WifiOff } from 'lucide-react';
-import { getSupabase } from '@/lib/supabase/client';
-import { supabaseConfigured } from '@/lib/config';
-import { getProfile, invalidateUserData, type Profile } from '@/lib/data';
+import { getProfile, type Profile } from '@/lib/data';
+import { subscribe } from '@/lib/local/storage';
 
 // ---------------- Theme ----------------
 type Theme = 'system' | 'light' | 'dark';
@@ -36,64 +34,21 @@ function useThemeState() {
   return { theme, setTheme, resolved };
 }
 
-// ---------------- Auth ----------------
-interface AuthState {
-  user: User | null;
-  session: Session | null;
-  profile: Profile | null;
-  loading: boolean;
-  configured: boolean;
-  signInWithGoogle: (next?: string) => Promise<void>;
-  signOut: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
-}
-const AuthCtx = createContext<AuthState | null>(null);
-export function useAuth() {
-  const c = useContext(AuthCtx);
-  if (!c) throw new Error('useAuth must be used inside <Providers>');
-  return c;
-}
+// ---------------- Learner (progress saved on this device; no accounts) ----------------
+interface LearnerState { profile: Profile | null; ready: boolean; refreshProfile: () => Promise<void>; version: number }
+const LearnerCtx = createContext<LearnerState>({ profile: null, ready: false, refreshProfile: async () => {}, version: 0 });
+export const useLearner = () => useContext(LearnerCtx);
 
-function useAuthState(): AuthState {
-  const [session, setSession] = useState<Session | null>(null);
+function useLearnerState(): LearnerState {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(supabaseConfigured);
-
-  const loadProfile = useCallback(async () => {
-    try { setProfile(await getProfile()); } catch { setProfile(null); }
-  }, []);
-
+  const [version, setVersion] = useState(0);
+  const refreshProfile = useCallback(async () => { setProfile(await getProfile()); }, []);
   useEffect(() => {
-    if (!supabaseConfigured) return;
-    const sb = getSupabase();
-    sb.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      if (data.session) await loadProfile();
-      setLoading(false);
-    });
-    const { data: sub } = sb.auth.onAuthStateChange((event, s) => {
-      setSession(s);
-      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') { invalidateUserData(); loadProfile(); }
-      if (event === 'SIGNED_OUT') { invalidateUserData(); setProfile(null); }
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [loadProfile]);
-
-  const signInWithGoogle = useCallback(async (next = '/dashboard') => {
-    const sb = getSupabase();
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } });
-    if (error) throw error;
-  }, []);
-
-  const signOut = useCallback(async () => {
-    await getSupabase().auth.signOut();
-    window.location.href = '/';
-  }, []);
-
-  const refreshProfile = useCallback(async () => { invalidateUserData(); await loadProfile(); }, [loadProfile]);
-
-  return { user: session?.user ?? null, session, profile, loading, configured: supabaseConfigured, signInWithGoogle, signOut, refreshProfile };
+    refreshProfile();
+    // Re-render when progress changes (this tab or another tab).
+    return subscribe(() => { refreshProfile(); setVersion((v) => v + 1); });
+  }, [refreshProfile]);
+  return { profile, ready: profile !== null, refreshProfile, version };
 }
 
 // ---------------- Online-only guard ----------------
@@ -105,7 +60,7 @@ function OnlineGuard() {
     const off = () => setOnline(false);
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
-    // Register the no-cache service worker (needed for Android install; it never caches content).
+    // The service worker never caches; it only shows the offline message for page loads without internet.
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
@@ -115,7 +70,7 @@ function OnlineGuard() {
       <div className="card w-full max-w-sm p-8 text-center">
         <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-surface-muted"><WifiOff className="h-7 w-7 text-ink-muted" aria-hidden /></div>
         <h2 id="offline-title" className="h2">Internet connection required</h2>
-        <p className="mt-2 text-sm muted">Please reconnect to continue learning. Deutsch Master saves your progress online, so lessons and quizzes need a connection.</p>
+        <p className="mt-2 text-sm muted">Please reconnect to continue learning. Lessons and quizzes load from the internet.</p>
         <button className="btn-primary mt-6 w-full" onClick={() => setOnline(navigator.onLine)}>Try again</button>
       </div>
     </div>
@@ -124,15 +79,15 @@ function OnlineGuard() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const theme = useThemeState();
-  const auth = useAuthState();
+  const learner = useLearnerState();
   const themeValue = useMemo(() => theme, [theme]);
   return (
     <ThemeCtx.Provider value={themeValue}>
-      <AuthCtx.Provider value={auth}>
+      <LearnerCtx.Provider value={learner}>
         {children}
         <OnlineGuard />
         <Toaster position="top-center" theme={theme.resolved} richColors closeButton />
-      </AuthCtx.Provider>
+      </LearnerCtx.Provider>
     </ThemeCtx.Provider>
   );
 }

@@ -1,7 +1,7 @@
 # Testing
 
 ## 1. Unit tests — `npm test`
-53 tests (Vitest) for the pure logic in `src/lib` and `src/content`:
+69 tests (Vitest) for the pure logic in `src/lib` and `src/content`:
 
 - **Content**: ≥1,000 vocabulary entries pass validation; 10 units; every bank question has its answer among unique options.
 - **Article selection**: every noun's article question; plural → always *die*; gender; en→de options.
@@ -14,30 +14,23 @@
 - **Vocabulary mastery (SRS)**: SM-2-style intervals/ease/mastery, wrong answers reset, due words prioritised.
 - **Weak areas & analytics**: weak topics, confusion pairs, personalised review, dashboard aggregation.
 - **Article colouring**: colours follow the noun (e.g. *mit der Straßenbahn* → feminine).
+- **On-device progress engine** (16 tests): XP per answer, same-day dedupe, 400 XP cap, lesson XP once, perfect bonus once a day,
+  mistakes and confusions, SRS updates, streaks in the learner's timezone, daily challenges, reset, “I know this word”, safe restore of saved data.
 
 ## 2. Database tests — `npm run test:db`
-22 tests against a real PostgreSQL 14+ that emulates Supabase (`tests/db/supabase-bootstrap.sql` creates the
-`anon`/`authenticated` roles and `auth.uid()`). The script creates a throwaway database, applies the
-migrations and seed, then tests:
-
-- **Row Level Security**: users see only their own rows in every table; cannot read others by id; cannot write
-  XP/progress/answers/vocabulary directly; can edit only safe profile columns; guests can read content but no user data or RPCs.
-- **Rewards**: server re-checks answers (a forged "correct" is rejected), per-question daily dedupe, daily cap,
-  lesson XP once and only when passed, perfect-quiz bonus once per day.
-- **Mistakes**: recorded with frequency and options; resolved after 3 correct answers; confusion pairs counted.
-- **SRS parity**: SQL mastery updates exactly match the TypeScript implementation.
-- **Streaks & timezones**, invalid timezone fallback, daily challenges.
-- **Reset progress**: erases only the caller's learning data, keeps the profile, leaves other users intact.
-- **Leaderboard**: opt-in only, no emails.
+7 tests against a real PostgreSQL 14+ that emulates Supabase (`tests/db/supabase-bootstrap.sql` creates the
+`anon`/`authenticated` roles and `auth.uid()`). The script creates a throwaway database, applies all migrations and
+the seed, then checks: all content is readable by the public, the public cannot change content, contact messages
+can be sent but not read, no account/progress tables or functions remain, and RLS is on for every table.
 
 Requirements: `psql` and a local Postgres. Set `PGHOST`, `PGUSER`, `PGPASSWORD` if not `localhost/postgres/postgres`.
 
 ## 3. Browser smoke tests — `npm run test:e2e`
-46 Puppeteer checks against a production build (`npm run build && npm start -p 3100`). Supabase REST calls are
-served from the seed content, so no network is needed. Checks: every page loads without JS errors on desktop and
-mobile, guests are redirected from protected pages, the learning path locks lessons, vocabulary search, a full
-lesson quiz with results, der/die/das options, dark mode, the offline message, the mobile menu, no horizontal
-scrolling on phones, and the SEO/Android endpoints.
+53 Puppeteer checks against a production build. Supabase REST calls are served from the seed content, so no network
+is needed. Checks: every page loads without JS errors on desktop and mobile, the dashboard opens without sign-in,
+later lessons are locked for a new learner, a full lesson quiz with results, progress is saved on the device and
+survives a reload, Settings → Reset clears it, pages work with the Android app's user agent, der/die/das options,
+dark mode, the offline message, the mobile menu, no horizontal scrolling on phones, and the SEO endpoints.
 
 Build for it with:
 ```bash
@@ -48,12 +41,10 @@ npm run test:e2e
 ```
 Set the Chrome path in `tests/e2e/smoke.mjs` if it is not `/usr/bin/google-chrome`.
 
-## 4. Manual checks with your real Supabase project
-These need your Google OAuth credentials, so they can't be automated here:
-1. Sign up with Google → profile photo and name appear in the sidebar.
-2. Complete lesson 1 with ≥70% → +25 XP, lesson 2 unlocks; reload → still unlocked.
-3. Answer some questions wrong → they appear on **Mistakes**; practise them 3× correctly → they resolve.
-4. Dashboard numbers match what you just did (questions, accuracy, XP, streak = 1).
-5. Sign in on a phone → same progress.
-6. Settings → Reset progress → type RESET → dashboard returns to zero; profile is kept.
-7. Phone: turn on airplane mode → *Internet connection required* appears.
+## 4. Manual checks on the live site
+1. Open the site → finish lesson 1 with ≥70% → +25 XP, lesson 2 unlocks; reload → still unlocked.
+2. Answer some questions wrong → they appear on **Mistakes**; practise them 3× correctly → they resolve.
+3. Dashboard numbers match what you just did (questions, accuracy, XP, streak = 1).
+4. Settings → Reset progress → type RESET → dashboard returns to zero.
+5. Android test app: do a lesson, close and reopen → progress kept; uninstall and reinstall → progress gone.
+6. Phone in airplane mode → *Internet connection required* appears.

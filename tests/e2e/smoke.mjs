@@ -30,7 +30,7 @@ async function newPage(viewport) {
   page.on('request', (req) => {
     const url = req.url();
     if (url.startsWith('http://supabase.test/rest/v1/')) {
-      if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+      if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, accept-profile, content-profile, prefer, range', 'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS', 'access-control-allow-methods': '*' } });
       return req.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(restResponse(url)) });
     }
     if (url.startsWith('http://supabase.test/')) return req.respond({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"msg":"no session"}' });
@@ -67,15 +67,13 @@ await visit('/grammar', desktop, 'grammar', async (p) => {
   log(t.includes('Ich sehe den Hund.') && t.includes('Why does der change to den?'), 'grammar page has Akkusativ example and explanation');
 });
 await visit('/gender', mobile, 'gender-mobile');
-await visit('/login', desktop, 'login', async (p) => log((await text(p)).includes('Sign in with Google'), 'login shows Google button'));
+await visit('/login', desktop, 'login-redirect', async (p) => log(p.url().endsWith('/dashboard'), `old /login link opens the dashboard (${p.url()})`));
 
-// Protected pages redirect guests to login
-{
-  const { page } = await newPage(desktop);
-  await page.goto(BASE + '/dashboard', { waitUntil: 'networkidle0' });
-  log(page.url().includes('/login?next=%2Fdashboard'), `guest /dashboard redirects to login (${page.url()})`);
-  await page.close();
-}
+// No sign-in: the dashboard opens directly and starts empty
+await visit('/dashboard', desktop, 'dashboard-empty', async (p) => {
+  await p.waitForFunction(() => document.body.innerText.includes('Your statistics start here'), { timeout: 8000 });
+  log(!(await text(p)).includes('Sign in'), 'dashboard needs no sign-in');
+});
 
 // Data pages (guest)
 await visit('/learn', desktop, 'learn-desktop', async (p) => {
@@ -96,8 +94,10 @@ await visit('/quiz', mobile, 'quiz-center-mobile');
 {
   const { page, errors } = await newPage(desktop);
   await page.goto(BASE + '/lessons/a1-u3-l1', { waitUntil: 'networkidle0' });
+  log((await text(page)).includes('is locked'), 'later lessons are locked for a new learner');
+  await page.goto(BASE + '/lessons/a1-u1-l1', { waitUntil: 'networkidle0' });
   const t = await text(page);
-  log(t.includes('Direct objects') && t.includes('Wen oder was?'), 'Akkusativ lesson content renders');
+  log(t.includes('Der, die, das') && t.includes('The three genders'), 'lesson 1 content renders');
   await page.screenshot({ path: '/tmp/e2e/shots/lesson.png' });
   const start = await page.$$('button');
   let clicked = false;
@@ -122,7 +122,24 @@ await visit('/quiz', mobile, 'quiz-center-mobile');
   await new Promise((r) => setTimeout(r, 500));
   const done = await text(page);
   log(answered >= 4 && /of \d+ correct/.test(done), `lesson quiz completed (${answered} answers) and results shown`);
-  log(done.includes('Save this result'), 'guest results prompt to sign in');
+  log(/XP earned/.test(done) && !done.includes('Sign in'), 'results show XP earned, no sign-in prompt');
+  // Progress is saved on the device and survives a reload
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('dm-progress-v1') || 'null'));
+  log(saved && saved.counters.quizzes === 1 && saved.sessions.length === 1, `progress saved on the device (quizzes: ${saved?.counters?.quizzes})`);
+  await page.goto(BASE + '/dashboard', { waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => document.body.innerText.includes('Quizzes completed'), { timeout: 8000 });
+  const dash = await text(page);
+  log(/Quizzes completed\s*1/.test(dash), 'dashboard shows the saved quiz after reload');
+  await page.screenshot({ path: '/tmp/e2e/shots/dashboard-after-quiz.png', fullPage: true });
+  // Reset progress from Settings
+  await page.goto(BASE + '/settings', { waitUntil: 'networkidle0' });
+  log((await text(page)).includes('on this device only'), 'settings explains progress is saved on this device');
+  for (const b of await page.$$('button')) { if ((await b.evaluate((e) => e.innerText)).includes('Reset progress')) { await b.click(); break; } }
+  await page.type('#confirm-reset', 'RESET');
+  for (const b of await page.$$('dialog button')) { if ((await b.evaluate((e) => e.innerText)).includes('Erase my progress')) { await b.click(); break; } }
+  await new Promise((r) => setTimeout(r, 500));
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('dm-progress-v1') || 'null'));
+  log(after && after.progress.xpTotal === 0 && after.sessions.length === 0, 'reset progress clears the saved data');
   await page.screenshot({ path: '/tmp/e2e/shots/quiz-results.png', fullPage: true });
   log(errors.length === 0, `quiz flow no JS errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await page.close();
@@ -169,8 +186,17 @@ await visit('/quiz/play?mode=article', mobile, 'quiz-mobile', async (p) => {
   await page.close();
 }
 
+// Inside the Android app (custom user agent) pages still work
+{
+  const { page, errors } = await newPage(mobile);
+  await page.setUserAgent('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 DeutschMasterApp');
+  await page.goto(BASE + '/vocabulary', { waitUntil: 'networkidle0' });
+  log(errors.length === 0 && (await text(page)).includes('German nouns'), 'pages work inside the Android app');
+  await page.close();
+}
+
 // SEO endpoints
-for (const p of ['/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/.well-known/assetlinks.json', '/ads.txt', '/sw.js']) {
+for (const p of ['/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/ads.txt', '/sw.js']) {
   const r = await fetch(BASE + p);
   log(r.ok, `${p} served (${r.status}, ${r.headers.get('content-type')})`);
 }

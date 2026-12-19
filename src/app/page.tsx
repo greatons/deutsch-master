@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 const FAQ = [
   { q: 'Is Deutsch Master free?', a: 'Yes. All lessons, the 1,000+ word vocabulary and every quiz mode are free. The site is supported by unobtrusive banner ads that never appear over quiz answers or inside lessons.' },
   { q: 'Which level is it for?', a: 'Complete beginners (A1) up to early A2. The learning path starts with der, die and das and moves through the four cases, pronouns, sentence structure and prepositions.' },
-  { q: 'Do I need an account?', a: 'You can preview lessons, browse the grammar reference and vocabulary, and try a few quizzes as a guest. Sign in with Google to save XP, streaks, mistakes and vocabulary mastery.' },
-  { q: 'Does it work offline?', a: 'No. Deutsch Master is an online app: your progress is saved to the cloud after every quiz, so you need an internet connection. It works on any normal mobile connection.' },
-  { q: 'Is there an Android app?', a: 'Yes — Deutsch Master can be installed on Android. It is the same online app, so your progress syncs between your phone and computer.' },
+  { q: 'Do I need an account?', a: 'No. There is no sign-up. Your XP, streaks, mistakes and vocabulary mastery are saved on your own device. If you uninstall the app or clear your browser data, that progress is deleted.' },
+  { q: 'Does it work offline?', a: 'No. Deutsch Master is an online app: lessons, vocabulary and quizzes load from the internet each time, so you need a connection. It works on any normal mobile connection.' },
+  { q: 'Is there an Android app?', a: 'Yes. The Android app needs an internet connection and keeps your progress inside the app on your phone. Uninstalling the app deletes that progress.' },
   { q: 'How does the review system decide what I practise?', a: 'Every word has a mastery score. Words you get wrong come back within minutes; words you know come back after days or weeks. The app also tracks which articles and cases you confuse and gives you more practice on them.' },
 ];
 
@@ -62,7 +62,7 @@ export default function Landing() {
               <p className="mt-5 max-w-xl text-lg muted">Master <b className="art-masculine">der</b>, <b className="art-feminine">die</b>, <b className="art-neuter">das</b>, and German grammar through interactive lessons, smart quizzes, and personalized learning.</p>
               <LandingAuthButtons />
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm muted">
-                {['1,000+ nouns with articles & plurals', 'A1 → A2 learning path', 'Free to use'].map((t) => <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-brand-600" aria-hidden />{t}</li>)}
+                {['1,000+ nouns with articles & plurals', 'No sign-up needed', 'Free to use'].map((t) => <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-brand-600" aria-hidden />{t}</li>)}
               </ul>
             </div>
 
@@ -92,7 +92,7 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-6 py-16" aria-labelledby="features">
           <h2 id="features" className="text-center font-display text-3xl font-bold tracking-tight">Everything you need to master German grammar</h2>
           <p className="mx-auto mt-3 max-w-2xl text-center muted">Short lessons, visual learning, interactive exercises, spaced repetition and personalised quizzes — built for English-speaking learners.</p>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (
               <div key={title} className="card p-6">
                 <div className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"><Icon className="h-5 w-5" aria-hidden /></div>
@@ -105,7 +105,7 @@ export default function Landing() {
 
         {/* Grammar + vocab preview */}
         <section className="border-y border-line bg-surface" aria-labelledby="grammar-preview">
-          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 lg:grid-cols-2">
+          <div className="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-6 py-16 lg:grid-cols-2">
             <div>
               <h2 id="grammar-preview" className="font-display text-3xl font-bold tracking-tight">The whole article system on one page</h2>
               <p className="mt-3 muted">Clear tables, plain-English explanations, colour-coded examples, memory tips and common mistakes for every case.</p>
@@ -125,7 +125,7 @@ export default function Landing() {
             <div>
               <h2 className="font-display text-3xl font-bold tracking-tight">1,000+ real nouns, with article and plural</h2>
               <p className="mt-3 muted">Every word comes with its gender, plural, an example sentence and translation — across 22 everyday topics.</p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
                   { a: 'der', w: 'Tisch', p: 'Tische', e: 'table', g: 'masculine' },
                   { a: 'die', w: 'Lampe', p: 'Lampen', e: 'lamp', g: 'feminine' },
@@ -146,7 +146,7 @@ export default function Landing() {
 
         {/* Dashboard + gamification */}
         <section className="mx-auto max-w-6xl px-6 py-16" aria-labelledby="progress-preview">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
             <div className="card p-6" aria-label="Example dashboard (illustration)">
               <p className="mb-4 text-xs font-semibold uppercase tracking-wide muted">Example dashboard</p>
               <div className="grid grid-cols-3 gap-3">

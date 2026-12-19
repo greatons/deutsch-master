@@ -1,3 +1,4 @@
+import { findSuffixRule } from './genderRules';
 import type { Article, CaseName, Gender } from './types';
 
 export const ARTICLE_GENDER: Record<Article, Gender> = { der: 'masculine', die: 'feminine', das: 'neuter' };
@@ -64,43 +65,12 @@ export function slotOfArticle(a: Article | 'plural'): Slot {
   return a === 'plural' ? 'plural' : ARTICLE_GENDER[a];
 }
 
-interface SuffixRule { suffix: string; gender: Gender; note: string }
-
-/** Reliable (high-probability) gender rules by noun ending. Order matters: longer first. */
-export const GENDER_RULES: SuffixRule[] = [
-  { suffix: 'chen', gender: 'neuter', note: 'Nouns ending in -chen (diminutives) are always neuter.' },
-  { suffix: 'lein', gender: 'neuter', note: 'Nouns ending in -lein (diminutives) are always neuter.' },
-  { suffix: 'ment', gender: 'neuter', note: 'Nouns ending in -ment are usually neuter.' },
-  { suffix: 'tum', gender: 'neuter', note: 'Nouns ending in -tum are usually neuter.' },
-  { suffix: 'um', gender: 'neuter', note: 'Latin nouns ending in -um are usually neuter.' },
-  { suffix: 'ung', gender: 'feminine', note: 'Nouns ending in -ung are always feminine.' },
-  { suffix: 'heit', gender: 'feminine', note: 'Nouns ending in -heit are always feminine.' },
-  { suffix: 'keit', gender: 'feminine', note: 'Nouns ending in -keit are always feminine.' },
-  { suffix: 'schaft', gender: 'feminine', note: 'Nouns ending in -schaft are always feminine.' },
-  { suffix: 'tion', gender: 'feminine', note: 'Nouns ending in -tion are always feminine.' },
-  { suffix: 'sion', gender: 'feminine', note: 'Nouns ending in -sion are always feminine.' },
-  { suffix: 'tät', gender: 'feminine', note: 'Nouns ending in -tät are always feminine.' },
-  { suffix: 'ik', gender: 'feminine', note: 'Nouns ending in -ik are usually feminine.' },
-  { suffix: 'ei', gender: 'feminine', note: 'Nouns ending in -ei are usually feminine.' },
-  { suffix: 'ie', gender: 'feminine', note: 'Nouns ending in -ie are usually feminine.' },
-  { suffix: 'in', gender: 'feminine', note: 'Female person nouns ending in -in are feminine.' },
-  { suffix: 'ling', gender: 'masculine', note: 'Nouns ending in -ling are usually masculine.' },
-  { suffix: 'ismus', gender: 'masculine', note: 'Nouns ending in -ismus are masculine.' },
-  { suffix: 'ist', gender: 'masculine', note: 'Person nouns ending in -ist are masculine.' },
-  { suffix: 'or', gender: 'masculine', note: 'Nouns ending in -or are usually masculine.' },
-  { suffix: 'er', gender: 'masculine', note: 'Many nouns ending in -er (especially people and tools) are masculine — but check: die Butter, das Fenster.' },
-  { suffix: 'e', gender: 'feminine', note: 'About 90% of nouns ending in -e are feminine — exceptions include der Junge, der Name, das Auge.' },
-];
-
-/** Returns a memory tip for the noun's gender if a rule applies and agrees with the real gender. */
+/** Returns a memory tip for the noun's gender if an ending rule applies (see genderRules.ts). */
 export function genderTip(word: string, gender: Gender): string | null {
-  const w = word.toLowerCase();
-  const rule = GENDER_RULES.find((r) => w.endsWith(r.suffix));
+  const rule = findSuffixRule(word);
   if (!rule) return null;
-  // Short words like "Tee" or "See" accidentally match suffix rules; require a stem.
-  if (w.length <= rule.suffix.length + 1) return null;
   if (rule.gender === gender) return rule.note;
-  return `Exception to watch: most nouns ending in -${rule.suffix} are ${rule.gender}, but ${word} is ${gender}.`;
+  return `Exception to watch: nouns ending in ${rule.label.replace(/ \(.*\)/, '')} are ${rule.strength === 'hint' ? 'often' : 'usually'} ${rule.gender}, but ${word} is ${gender}.`;
 }
 
 export function capitalize(s: string): string {

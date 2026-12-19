@@ -1,0 +1,17 @@
+{
+  "name": "deutsch-master-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android app for Deutsch Master. Loads the live website; progress stays in the app's private storage.",
+  "scripts": {
+    "set-url": "node scripts/set-site-url.mjs",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

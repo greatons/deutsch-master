@@ -4,15 +4,18 @@
 
 An online German learning platform (A1 → A2) focused on articles and cases: colour-coded der/die/das,
 51 lessons in 10 units, a 1,043-noun vocabulary database, 15 quiz types, spaced repetition, adaptive
-weakness detection, XP/levels/streaks/achievements, daily challenges, mistake tracking, analytics,
-Google sign-in, and AdSense-ready banner slots. It runs on the web (Vercel) and on Android (Trusted Web Activity).
-It is **online-only by design**: there is no offline mode and nothing is cached for offline use.
+weakness detection, XP/levels/streaks/achievements, daily challenges, mistake tracking, analytics
+and AdSense-ready banner slots. It runs on the web (Vercel) and on Android (Capacitor).
+
+- **No sign-up.** Learning progress is saved on the learner's device only (browser storage, or the Android app's
+  private storage, which Android deletes when the app is uninstalled).
+- **Online-only by design.** Lessons and vocabulary load live from Supabase; nothing is cached for offline use.
 
 | | |
 |---|---|
 | Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Recharts, Lucide, Framer Motion |
-| Backend | Supabase (PostgreSQL, Auth with Google OAuth, Row Level Security, SQL functions) |
-| Hosting | Vercel (web) · Android TWA (Play Store) |
+| Backend | Supabase (PostgreSQL, Row Level Security) for lesson content and contact messages |
+| Hosting | Vercel (web) · Android app built on GitHub Actions (Play Store) |
 
 ## Quick start
 
@@ -22,26 +25,26 @@ cp .env.example .env.local        # fill in your Supabase URL + anon key
 npm run dev                         # http://localhost:3000
 ```
 
-You need a Supabase project with the migrations and seed applied and Google sign-in enabled — see the guides below.
+You need a Supabase project with the migrations and seed applied — see the guides below.
 
 ## Guides
 
 | Guide | What it covers |
 |---|---|
-| [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) | Create the project, run migrations + seed, enable Google OAuth |
+| [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) | Create the project, run migrations + seed |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploy to Vercel, environment variables, production checklist |
-| [docs/ANDROID.md](docs/ANDROID.md) | Build and publish the Android app (Trusted Web Activity) |
+| [docs/ANDROID.md](docs/ANDROID.md) | Build the Android app on GitHub and publish it on Google Play |
 | [docs/ADSENSE.md](docs/ADSENSE.md) | AdSense account, site verification, publisher/ad unit IDs, consent |
 | [docs/TESTING.md](docs/TESTING.md) | Unit, database and browser tests |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit: data model, XP rules, SRS, adaptive engine |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit: on-device progress, XP rules, SRS, adaptive engine |
 
 ## Scripts
 
 | Command | Purpose |
 |---|---|
 | `npm run dev` / `build` / `start` | Next.js development, production build, production server |
-| `npm test` | Unit tests (quiz engine, grammar validity, XP, levels, streaks, SRS, analytics) |
-| `npm run test:db` | Database tests on a local PostgreSQL that emulates Supabase (RLS, XP, reset…) |
+| `npm test` | Unit tests (quiz engine, grammar validity, on-device progress, XP, levels, streaks, SRS, analytics) |
+| `npm run test:db` | Database tests on a local PostgreSQL that emulates Supabase (public content, contact form, RLS) |
 | `npm run test:e2e` | Browser smoke tests against a running production build |
 | `npm run validate:content` | Structural check of the 1,043-word vocabulary |
 | `npm run seed:generate` | Regenerate `supabase/seed.sql` (+ JSON/CSV exports) from `src/content` |
@@ -53,19 +56,22 @@ src/
   app/                 Next.js routes
     page.tsx           Landing page (SEO, FAQ, JSON-LD)
     (app)/             App shell: dashboard, learn, lessons, quiz, vocabulary, grammar, gender,
-                       daily, mistakes, progress, achievements, leaderboard, profile, settings
+                       daily, mistakes, progress, achievements, profile, settings
     (public)/          Privacy, terms, contact
-    auth/callback/     Google OAuth code exchange
-    sitemap.ts robots.ts manifest.ts .well-known/assetlinks.json ads.txt
+    sitemap.ts robots.ts manifest.ts ads.txt
   components/          AppShell, QuizPlayer, Flashcards, Charts, UI primitives, AdBanner
   content/             Vocabulary (part1–4.ts), units-a/b.ts, questions.ts → generate the seed
-  lib/                 quiz engine, SRS, gamification, grammar tables, analytics, data layer
+  lib/
+    local/             On-device progress engine (XP, streaks, SRS, mistakes, challenges) + storage
+    quiz/              Question generation and adaptive selection
+    data.ts            Content from Supabase + progress from the device
 supabase/
-  migrations/          Schema, RLS, SQL functions (complete_quiz, reset_progress, …)
-  seed.sql             Generated content seed (units, lessons, vocabulary, questions, achievements)
-  seed/vocabulary.*    JSON + CSV exports of the vocabulary for import/extension
+  migrations/          Schema + RLS; 20261219… removes the old account tables
+  seed.sql, seed-parts/  Generated content seed (whole, or split into 4 smaller files)
+  seed/vocabulary.*    JSON + CSV exports of the vocabulary
+mobile/                Android app (Capacitor): config, offline page, android/ project
+.github/workflows/     "Build Android app" cloud build
 tests/                 Vitest unit + DB tests, Puppeteer smoke test
-android/               TWA (Bubblewrap) template
 public/sw.js           No-cache service worker (offline message only)
 ```
 

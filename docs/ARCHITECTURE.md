@@ -2,24 +2,23 @@
 
 ## Data flow
 ```
-Browser (Next.js client pages)
-  ├─ reads content (units, lessons, vocabulary, questions)  ──► Supabase REST (anon, RLS: public read)
-  ├─ reads own progress (RLS: user_id = auth.uid())         ──► Supabase REST
-  └─ writes ONLY via SQL functions                           ──► complete_quiz / mark_vocab_mastered /
-                                                                 reset_progress / get_daily_challenges
-Next.js server: /auth/callback (OAuth code exchange), middleware (session refresh + route protection),
-static SEO pages (landing, grammar, gender, legal), sitemap/robots/manifest/assetlinks/ads.txt.
+Browser / Android app
+  ├─ reads lesson content (units, lessons, vocabulary, questions)  ──► Supabase REST (anon, read-only)
+  ├─ sends contact messages                                         ──► Supabase REST (insert-only)
+  └─ saves learning progress                                        ──► device only (localStorage key dm-progress-v1)
+Next.js: static SEO pages (landing, grammar, gender, legal), sitemap/robots/manifest/ads.txt.
 ```
-Questions are generated in the browser (fast, no round trips); `complete_quiz` re-derives the correct answer
-from the database for every vocabulary and bank question, so clients can't forge results.
+There are no accounts. `src/lib/local/engine.ts` is a pure function (`applyQuiz`) that applies every rule below to
+the saved state; `src/lib/local/storage.ts` loads and saves it. On Android the WebView's storage is private to the
+app, backups are disabled, and Android deletes it when the app is uninstalled.
 
-## Tables
-Content: `levels, units, lessons, vocabulary, questions, achievements, daily_challenges`.
-User: `profiles, user_progress (XP, level, streaks), xp_events (XP ledger), daily_activity (learning history,
-streak calendar), lesson_progress, quiz_sessions, user_answers, user_mistakes, vocabulary_mastery,
-grammar_mastery, user_achievements, user_daily_challenges`, plus `contact_messages`.
+## Saved progress (on the device)
+XP and level, streaks, per-day activity, quiz sessions (last 300), lesson progress, mistakes (up to 1,000),
+vocabulary mastery, topic accuracy and confusions, achievements, today's challenges, and the learner's optional
+name, timezone and daily goal. Database tables hold only content: `levels, units, lessons, vocabulary, questions,
+achievements, daily_challenges`, plus `contact_messages`.
 
-## XP rules (server-enforced)
+## XP rules
 | Event | XP |
 |---|---|
 | Correct answer (flashcard "knew it": 2) | +5, once per question per day, max 400/day from answers |
@@ -49,10 +48,8 @@ targeted questions for the top confusions, and questions for the weakest topics.
 
 ## Lesson unlocking
 Lessons unlock in order when the previous one is passed with ≥70%. The first lesson of a unit also unlocks once
-80% of all earlier lessons are done. Guests can preview the first lesson of each unit and take 3 quizzes per day
-(not saved).
+80% of all earlier lessons are done. 
 
 ## Online-only
-No offline storage of content or progress. `OnlineGuard` shows a blocking message when the browser goes
-offline; `public/sw.js` has no cache and only returns the same message for offline navigations (required for
-Android installability).
+No offline storage of content (progress is saved on the device). `OnlineGuard` shows a blocking message when the browser goes
+offline; `public/sw.js` has no cache and only returns the same message for offline navigations (the Android app has its own offline page in `mobile/www/offline.html`).

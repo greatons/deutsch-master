@@ -2,13 +2,11 @@
 import { use, useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, ArrowRight, Lightbulb, Lock, Play } from 'lucide-react';
-import { useAuth } from '@/components/Providers';
 import { QuizPlayer } from '@/components/QuizPlayer';
-import { AdBanner, ColoredSentence as CS, EmptyState, ErrorState, PageSkeleton, SignInPrompt, SpeakButton, useAsync } from '@/components/ui';
+import { AdBanner, ColoredSentence as CS, EmptyState, ErrorState, PageSkeleton, SpeakButton, useAsync } from '@/components/ui';
 import { getBank, getLessonProgress, getMastery, getUnits, getVocabulary } from '@/lib/data';
 import { buildLessonQuiz } from '@/lib/quiz/engine';
 import { lessonStates } from '@/lib/unlock';
-import { guestQuizzesLeft, recordGuestQuiz } from '@/lib/guest';
 import { articleColor, buildNounMap, type Slot } from '@/lib/grammar';
 import type { LessonSection, QuizQuestion } from '@/lib/types';
 
@@ -43,14 +41,13 @@ function SectionTable({ table }: { table: NonNullable<LessonSection['table']> })
 
 export default function LessonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { user, loading: authLoading } = useAuth();
   const [quiz, setQuiz] = useState<QuizQuestion[] | null>(null);
   const [run, setRun] = useState(0);
 
   const { data, error, loading, reload } = useAsync(async () => {
-    const [units, progress, vocab] = await Promise.all([getUnits(), user ? getLessonProgress() : Promise.resolve([]), getVocabulary()]);
+    const [units, progress, vocab] = await Promise.all([getUnits(), getLessonProgress(), getVocabulary()]);
     return { units, progress, nouns: buildNounMap(vocab) };
-  }, [user?.id]);
+  }, []);
 
   const info = useMemo(() => {
     if (!data) return null;
@@ -58,23 +55,19 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
     const idx = lessons.findIndex((l) => l.id === id);
     if (idx < 0) return null;
     const completed = new Set(data.progress.filter((p) => p.completed_at).map((p) => p.lesson_id));
-    const state = lessonStates(data.units, completed, !!user).get(id);
+    const state = lessonStates(data.units, completed, true).get(id);
     return { lesson: lessons[idx], unit: data.units.find((u) => u.id === lessons[idx].unit_id)!, prev: lessons[idx - 1], next: lessons[idx + 1], state };
-  }, [data, id, user]);
+  }, [data, id]);
 
   const start = useCallback(async () => {
     if (!info) return;
-    if (!user) {
-      if (guestQuizzesLeft() <= 0) return;
-      recordGuestQuiz();
-    }
-    const [vocab, bank, mastery] = await Promise.all([getVocabulary(), getBank(), user ? getMastery() : Promise.resolve(new Map())]);
+    const [vocab, bank, mastery] = await Promise.all([getVocabulary(), getBank(), getMastery()]);
     setQuiz(buildLessonQuiz(info.lesson.practice, info.lesson.id, { vocab, bank, mastery }));
     setRun((r) => r + 1);
     window.scrollTo({ top: 0 });
-  }, [info, user]);
+  }, [info]);
 
-  if (loading || authLoading) return <PageSkeleton rows={2} />;
+  if (loading) return <PageSkeleton rows={2} />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!info) return <EmptyState title="Lesson not found" body="This lesson does not exist." action={<Link href="/learn" className="btn-primary">Back to learning path</Link>} />;
 
@@ -83,9 +76,8 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
     return (
       <div className="mx-auto max-w-xl">
         <EmptyState icon={<Lock className="h-6 w-6" />} title={`“${lesson.title}” is locked`}
-          body={user ? `Pass “${prev?.title}” with at least 70% to unlock this lesson.` : 'Guests can preview the first lesson of each unit. Sign in to unlock every lesson and save your progress.'}
-          action={user && prev ? <Link href={`/lessons/${prev.id}`} className="btn-primary">Go to “{prev.title}”</Link> : undefined} />
-        {!user && <div className="mt-4"><SignInPrompt next={`/lessons/${lesson.id}`} /></div>}
+          body={`Pass “${prev?.title}” with at least 70% to unlock this lesson.`}
+          action={prev ? <Link href={`/lessons/${prev.id}`} className="btn-primary">Go to “{prev.title}”</Link> : undefined} />
       </div>
     );
   }
@@ -93,14 +85,13 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
   if (quiz) {
     return (
       <QuizPlayer key={run} questions={quiz} mode="lesson" lessonId={lesson.id} title={lesson.title} exitHref="/learn"
-        onRestart={user || guestQuizzesLeft() > 0 ? start : undefined}
+        onRestart={start}
         onFinished={() => reload()} />
     );
   }
 
   const c = lesson.content;
   const ColoredSentence = ({ text }: { text: string }) => <CS text={text} nouns={data?.nouns as Map<string, Slot>} />;
-  const guestLeft = !user ? guestQuizzesLeft() : Infinity;
   return (
     <article className="mx-auto max-w-3xl">
       <Link href="/learn" className="btn-ghost -ml-3 mb-2"><ArrowLeft className="h-4 w-4" aria-hidden />Learning path</Link>
@@ -134,7 +125,7 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
         </section>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <section className="card border-amber-200 bg-amber-50/50 p-5 dark:border-amber-500/30 dark:bg-amber-500/5">
           <h2 className="flex items-center gap-2 font-display font-bold"><Lightbulb className="h-5 w-5 text-amber-500" aria-hidden />Memory tips</h2>
           <ul className="mt-2 space-y-2 text-sm">{c.tips.map((t) => <li key={t}><ColoredSentence text={t} /></li>)}</ul>
@@ -147,8 +138,8 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
 
       <div className="card mt-6 flex flex-col items-center gap-3 p-6 text-center">
         <h2 className="h2">Ready to practise?</h2>
-        <p className="text-sm muted">{user ? `Score at least 70% to complete the lesson${state === 'completed' ? '' : ` and earn +${lesson.xp_reward} XP`}.` : guestLeft > 0 ? `Guest mode: ${guestLeft} free ${guestLeft === 1 ? 'quiz' : 'quizzes'} left today. Results are not saved.` : 'You have used today\'s free guest quizzes. Sign in to keep practising.'}</p>
-        {guestLeft > 0 ? <button className="btn-primary px-6 py-3 text-base" onClick={start}><Play className="h-4 w-4" aria-hidden />Start practice</button> : <SignInPrompt next={`/lessons/${lesson.id}`} title="Keep practising" />}
+        <p className="text-sm muted">{`Score at least 70% to complete the lesson${state === 'completed' ? '' : ` and earn +${lesson.xp_reward} XP`}.`}</p>
+        <button className="btn-primary px-6 py-3 text-base" onClick={start}><Play className="h-4 w-4" aria-hidden />Start practice</button>
       </div>
 
       <nav className="mt-6 flex justify-between gap-3" aria-label="Lesson navigation">

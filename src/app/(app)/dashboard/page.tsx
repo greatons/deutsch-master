@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Brain, CalendarCheck, CheckCircle2, Clock, Flame, Gauge, Library, Medal, Target, Trophy, XCircle, Zap } from 'lucide-react';
-import { useAuth } from '@/components/Providers';
+import { useLearner } from '@/components/Providers';
 import { AdBanner, DynamicIcon, EmptyState, ErrorState, PageSkeleton, ProgressBar, StatCard, useAsync } from '@/components/ui';
 import dynamic from 'next/dynamic';
 const ActivityChart = dynamic(() => import('@/components/Charts').then((m) => m.ActivityChart), { ssr: false, loading: () => <div className="skeleton h-[220px]" /> });
@@ -16,14 +16,14 @@ import { categoryLabel, MODE_INFO, topConfusions, weakAreas } from '@/lib/quiz/e
 import { isLearned, isMastered } from '@/lib/srs';
 
 export default function DashboardPage() {
-  const { profile } = useAuth();
+  const { profile, version } = useLearner();
   const { data, error, loading, reload } = useAsync(async () => {
     const [progress, activity, sessions, mastery, grammar, achievements, defs, daily, vocab, units, lessons] = await Promise.all([
       getProgress(), getActivity(), getSessions(), getMastery(), getGrammarStats(), getUserAchievements(), getAchievementDefs(),
       getDailyChallenges(), getVocabulary(), getUnits(), getLessonProgress(),
     ]);
     return { progress, activity, sessions, mastery, grammar, achievements, defs, daily, vocab, units, lessons };
-  }, [profile?.id]);
+  }, [version]);
 
   if (loading) return <PageSkeleton />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -62,7 +62,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Level + daily goal */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="card p-5 lg:col-span-2">
           <div className="flex items-center justify-between">
             <div>
@@ -109,7 +109,7 @@ export default function DashboardPage() {
         <EmptyState icon={<BookOpen className="h-6 w-6" />} title="Your statistics start here" body="Every number on this dashboard comes from your own answers. Finish your first lesson or quiz to see your activity, mastery and weak areas." action={<Link href="/lessons/a1-u1-l1" className="btn-primary">Start lesson 1: Der, die, das</Link>} />
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div className="card p-5 lg:col-span-2">
               <div className="mb-3 flex items-center justify-between"><h2 className="h2">Weekly activity</h2><Link href="/progress" className="text-sm font-medium text-brand-700 dark:text-brand-300">Details</Link></div>
               <ActivityChart data={week} />
@@ -133,7 +133,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div className="card p-5">
               <h2 className="h2 mb-4">Grammar mastery</h2>
               <MasteryBars rows={grammarMastery(grammar).filter((r) => r.total > 0).slice(0, 6)} />
@@ -163,7 +163,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="card p-5">
               <h2 className="h2 mb-3">Recent quiz results</h2>
               <ul className="divide-y divide-line">

@@ -24,7 +24,3 @@ export const ADS = {
   } satisfies Record<AdPlacement, string>,
 };
 
-/** Routes that require a signed-in user. Guests can preview lessons, grammar, vocabulary and a few quizzes. */
-export const PROTECTED_PREFIXES = ['/dashboard', '/daily', '/mistakes', '/progress', '/achievements', '/leaderboard', '/profile', '/settings'];
-
-export const GUEST_QUIZ_LIMIT = 3;

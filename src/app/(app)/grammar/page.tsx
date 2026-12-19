@@ -113,7 +113,7 @@ export default function GrammarPage() {
         </nav>
       </header>
 
-      <section id="tables" className="grid scroll-mt-20 gap-5 lg:grid-cols-2" aria-label="Article tables">
+      <section id="tables" className="grid grid-cols-1 scroll-mt-20 gap-5 lg:grid-cols-2" aria-label="Article tables">
         <ArticleTable caption="Definite articles (the)" head={['Masculine', 'Feminine', 'Neuter', 'Plural']} rows={DEF} />
         <ArticleTable caption="Indefinite articles (a / an)" head={['Masculine', 'Feminine', 'Neuter']} rows={INDEF} />
         <ArticleTable caption="Negative article kein (no / not a)" head={['Masculine', 'Feminine', 'Neuter', 'Plural']} rows={KEIN} />
@@ -137,7 +137,7 @@ export default function GrammarPage() {
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{c.when.map((w) => <li key={w}>{w}</li>)}</ul>
 
             <h3 className="mt-6 font-semibold">Examples</h3>
-            <div className="mt-2 grid gap-3 md:grid-cols-2">
+            <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
               {c.examples.map((e) => (
                 <div key={e.de} className="rounded-2xl bg-surface-muted p-4">
                   <p className="font-display text-lg font-semibold"><ColoredSentence text={e.de} /></p>
@@ -149,7 +149,7 @@ export default function GrammarPage() {
             </div>
             {c.why && <p className="mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm leading-relaxed dark:border-blue-500/30 dark:bg-blue-500/10"><ColoredSentence text={c.why} /></p>}
 
-            <div className="mt-5 grid gap-3 md:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-sm dark:border-amber-500/30 dark:bg-amber-500/5">
                 <p className="flex items-center gap-2 font-semibold"><Lightbulb className="h-4 w-4 text-amber-500" aria-hidden />Memory tips</p>
                 <ul className="mt-2 space-y-1">{c.tips.map((t) => <li key={t}><ColoredSentence text={t} /></li>)}</ul>

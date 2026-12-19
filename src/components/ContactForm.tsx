@@ -1,18 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Send } from 'lucide-react';
-import { useAuth } from './Providers';
+import { useLearner } from './Providers';
 import { Spinner } from './ui';
 import { sendContactMessage } from '@/lib/data';
 
 export function ContactForm() {
-  const { user, profile } = useAuth();
+  const { profile } = useLearner();
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (profile) setForm((f) => ({ ...f, name: f.name || profile.display_name || '', email: f.email || profile.email || '' }));
+    if (profile) setForm((f) => ({ ...f, name: f.name || profile.display_name || '' }));
   }, [profile]);
 
   if (status === 'sent') {
@@ -24,7 +24,7 @@ export function ContactForm() {
       e.preventDefault();
       if (form.message.trim().length < 5) { setError('Please write a slightly longer message.'); setStatus('error'); return; }
       setStatus('sending'); setError('');
-      try { await sendContactMessage({ ...form, userId: user?.id }); setStatus('sent'); }
+      try { await sendContactMessage(form); setStatus('sent'); }
       catch (err) { setError((err as Error).message); setStatus('error'); }
     }}>
       <div><label className="label" htmlFor="c-name">Name</label><input id="c-name" required maxLength={100} className="input" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>

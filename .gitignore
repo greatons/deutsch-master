@@ -5,5 +5,10 @@ node_modules
 .env*.local
 .vercel
 *.tsbuildinfo
-android/build
-android/*.keystore
+mobile/node_modules
+mobile/android/app/build
+mobile/android/build
+mobile/android/.gradle
+mobile/android/local.properties
+*.keystore
+*.jks

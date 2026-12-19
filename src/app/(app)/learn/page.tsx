@@ -2,32 +2,29 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 import { Check, Eye, Lock, Play, Star } from 'lucide-react';
-import { useAuth } from '@/components/Providers';
-import { DynamicIcon, ErrorState, PageHeader, PageSkeleton, ProgressBar, SignInPrompt, useAsync } from '@/components/ui';
+import { DynamicIcon, ErrorState, PageHeader, PageSkeleton, ProgressBar, useAsync } from '@/components/ui';
 import { getLessonProgress, getUnits } from '@/lib/data';
 import { lessonStates } from '@/lib/unlock';
 
 export default function LearnPage() {
-  const { user, loading: authLoading } = useAuth();
   const { data, error, loading, reload } = useAsync(async () => {
-    const [units, progress] = await Promise.all([getUnits(), user ? getLessonProgress() : Promise.resolve([])]);
+    const [units, progress] = await Promise.all([getUnits(), getLessonProgress()]);
     return { units, progress };
-  }, [user?.id]);
+  }, []);
 
-  if (loading || authLoading) return <PageSkeleton />;
+  if (loading) return <PageSkeleton />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return null;
 
   const completed = new Set(data.progress.filter((p) => p.completed_at).map((p) => p.lesson_id));
   const best = new Map(data.progress.map((p) => [p.lesson_id, Number(p.best_score)]));
-  const states = lessonStates(data.units, completed, !!user);
+  const states = lessonStates(data.units, completed, true);
   const total = data.units.reduce((s, u) => s + (u.lessons?.length ?? 0), 0);
 
   return (
     <div>
-      <PageHeader title="Learning Path" subtitle={user ? `${completed.size} of ${total} lessons complete · Pass a lesson with 70% to unlock the next.` : 'Preview the first lesson of every unit. Sign in to unlock the full path and save progress.'} />
-      {user && <ProgressBar value={completed.size / total} className="mb-8 h-3" label="Path progress" />}
-      {!user && <div className="mb-8"><SignInPrompt next="/learn" title="Unlock the full learning path" /></div>}
+      <PageHeader title="Learning Path" subtitle={`${completed.size} of ${total} lessons complete · Pass a lesson with 70% to unlock the next.`} />
+      {<ProgressBar value={completed.size / total} className="mb-8 h-3" label="Path progress" />}
 
       <ol className="space-y-10">
         {data.units.map((u) => {
@@ -42,7 +39,7 @@ export default function LearnPage() {
                   <h2 id={`unit-${u.id}`} className="font-display text-lg font-bold">{u.title}</h2>
                   <p className="text-sm muted">{u.description}</p>
                 </div>
-                {user && <div className="hidden text-right sm:block"><div className="font-display text-lg font-bold tabular-nums">{doneHere}/{lessons.length}</div><div className="text-xs muted">lessons</div></div>}
+                {<div className="hidden text-right sm:block"><div className="font-display text-lg font-bold tabular-nums">{doneHere}/{lessons.length}</div><div className="text-xs muted">lessons</div></div>}
               </div>
 
               {/* Winding path */}
@@ -64,7 +61,7 @@ export default function LearnPage() {
                   const label = (
                     <span className="mt-2 block max-w-[11rem] text-center">
                       <span className={clsx('block text-sm font-semibold', !open && 'muted')}>{l.title}</span>
-                      <span className="block text-xs muted">{st === 'completed' ? `Best ${Math.round((best.get(l.id) ?? 0) * 100)}%` : st === 'locked' ? (user ? 'Complete the previous lesson' : 'Sign in to unlock') : st === 'preview' ? 'Free preview' : `+${l.xp_reward} XP`}</span>
+                      <span className="block text-xs muted">{st === 'completed' ? `Best ${Math.round((best.get(l.id) ?? 0) * 100)}%` : st === 'locked' ? 'Complete the previous lesson' : st === 'preview' ? 'Free preview' : `+${l.xp_reward} XP`}</span>
                     </span>
                   );
                   return (

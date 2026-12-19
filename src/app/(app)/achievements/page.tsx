@@ -17,7 +17,7 @@ export default function AchievementsPage() {
     <div>
       <PageHeader title="Achievements" subtitle={`${unlocked.size} of ${data.defs.length} unlocked`} />
       <ProgressBar value={unlocked.size / Math.max(1, data.defs.length)} className="mb-6 h-3" label="Achievements unlocked" />
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.defs.map((d) => {
           const at = unlocked.get(d.code);
           return (

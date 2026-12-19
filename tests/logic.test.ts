@@ -326,3 +326,37 @@ describe('article colouring in running text', () => {
     expect(slots('der changes to den')).toEqual(['der:null', 'den:null']);
   });
 });
+
+describe('gender hacks', async () => {
+  const { findSuffixRule, predictGender, compoundHead } = await import('@/lib/genderRules');
+  const { parseVocabulary } = await import('@/content/vocabulary');
+  const known = new Map(parseVocabulary().map((v) => [v.word.toLowerCase(), v.gender] as const));
+  it('matches endings, most specific first', () => {
+    expect(findSuffixRule('Wohnung')?.gender).toBe('feminine');
+    expect(findSuffixRule('Datum')?.suffix).toBe('tum');
+    expect(findSuffixRule('Frühling')?.gender).toBe('masculine');
+    expect(findSuffixRule('Friseur')?.gender).toBe('masculine');
+    expect(findSuffixRule('Honig')?.gender).toBe('masculine');
+  });
+  it('only uses -in for female people and ignores -ee', () => {
+    expect(findSuffixRule('Lehrerin')?.suffix).toBe('in');
+    expect(findSuffixRule('Ärztin')?.suffix).toBe('in');
+    expect(findSuffixRule('Wein')).toBeNull();
+    expect(findSuffixRule('Termin')).toBeNull();
+    expect(findSuffixRule('Kaffee')).toBeNull();
+  });
+  it('"always" rules have no exceptions in the app vocabulary', () => {
+    for (const v of parseVocabulary()) {
+      const r = findSuffixRule(v.word);
+      if (r?.strength === 'always') expect(`${v.word}:${r.gender}`).toBe(`${v.word}:${v.gender}`);
+    }
+  });
+  it('compounds follow the last word', () => {
+    expect(compoundHead('Tischlampe', known)).toEqual({ word: 'Lampe', gender: 'feminine' });
+    expect(predictGender('Tischlampe', known)?.method).toBe('compound');
+    expect(predictGender('Sonnenblume', known)?.gender).toBe('feminine');
+    expect(predictGender('Bäckerei', known)?.gender).toBe('feminine');
+    expect(predictGender('die Freiheit', known)?.rule?.suffix).toBe('heit');
+    expect(predictGender('Xyz', known)).toBeNull();
+  });
+});

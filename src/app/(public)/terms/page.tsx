@@ -15,29 +15,26 @@ export default function TermsPage() {
       <h2>2. The service</h2>
       <p>{SITE.name} provides German lessons, vocabulary, quizzes and progress tracking. It is an online service and requires an internet connection. We may change, add or remove features at any time.</p>
 
-      <h2>3. Accounts</h2>
+      <h2>3. Your progress</h2>
       <ul>
-        <li>You sign in with a Google account and are responsible for activity under your account.</li>
-        <li>Do not attempt to access other users&apos; data, manipulate XP or leaderboards, or interfere with the service.</li>
-        <li>We may suspend accounts that break these terms.</li>
+        <li>There are no user accounts. Your learning progress is saved only on your device (browser storage, or the app&apos;s private storage on Android).</li>
+        <li>Progress is deleted if you uninstall the app or clear your browser data, and it is not transferred between devices. We cannot recover it.</li>
+        <li>Do not attempt to interfere with the service or its content.</li>
       </ul>
 
       <h2>4. Content</h2>
       <p>Lessons, vocabulary and other content are provided for personal, non-commercial learning. We work hard to keep content accurate but cannot guarantee it is free of errors; please report mistakes via the contact page.</p>
 
-      <h2>5. Leaderboard</h2>
-      <p>Leaderboard participation is optional. Nicknames must not be offensive, impersonate others or contain personal information. We may remove nicknames that break this rule.</p>
-
-      <h2>6. Advertising</h2>
+      <h2>5. Advertising</h2>
       <p>The service is free and supported by advertising. Do not click ads you are not interested in, and do not encourage others to click ads.</p>
 
-      <h2>7. Disclaimer and liability</h2>
-      <p>The service is provided “as is” without warranties of any kind. To the extent permitted by law, we are not liable for indirect or consequential damages, or for loss of learning data.</p>
+      <h2>6. Disclaimer and liability</h2>
+      <p>The service is provided “as is” without warranties of any kind. To the extent permitted by law, we are not liable for indirect or consequential damages, or for loss of learning data stored on your device.</p>
 
-      <h2>8. Ending your use</h2>
-      <p>You can stop using the service at any time, reset your progress in Settings, or ask us to delete your account.</p>
+      <h2>7. Ending your use</h2>
+      <p>You can stop using the service at any time and reset your progress in Settings.</p>
 
-      <h2>9. Contact</h2>
+      <h2>8. Contact</h2>
       <p>Questions? Email <a className="underline" href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a> or use the contact form.</p>
     </article>
   );

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { BarChart3, Clock, Flame, Gauge, Trophy } from 'lucide-react';
-import { useAuth } from '@/components/Providers';
+import { useLearner } from '@/components/Providers';
 import dynamic from 'next/dynamic';
 const AccuracyChart = dynamic(() => import('@/components/Charts').then((m) => m.AccuracyChart), { ssr: false, loading: () => <div className="skeleton h-[220px]" /> });
 const ActivityChart = dynamic(() => import('@/components/Charts').then((m) => m.ActivityChart), { ssr: false, loading: () => <div className="skeleton h-[220px]" /> });
@@ -20,12 +20,12 @@ const RANGES = [{ d: 7, l: '7 days' }, { d: 30, l: '30 days' }, { d: 90, l: '90 
 const HEAT = ['bg-surface-muted', 'bg-brand-100 dark:bg-brand-900', 'bg-brand-300 dark:bg-brand-700', 'bg-brand-500', 'bg-brand-700 dark:bg-brand-400'];
 
 export default function ProgressPage() {
-  const { profile } = useAuth();
+  const { profile, version } = useLearner();
   const [range, setRange] = useState(30);
   const { data, error, loading, reload } = useAsync(async () => {
     const [progress, activity, sessions, grammar, mastery, vocab] = await Promise.all([getProgress(), getActivity(), getSessions(), getGrammarStats(), getMastery(), getVocabulary()]);
     return { progress, activity, sessions, grammar, mastery, vocab };
-  }, []);
+  }, [version]);
   if (loading) return <PageSkeleton />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return null;
@@ -73,13 +73,13 @@ export default function ProgressPage() {
         </div>} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard icon={<BarChart3 className="h-5 w-5" />} label={`Questions (${range}d)`} value={stats.totalQuestions} hint={`${stats.correct} correct · ${stats.incorrect} wrong`} />
-        <StatCard icon={<Gauge className="h-5 w-5" />} label={`Accuracy (${range}d)`} value={stats.totalQuestions ? `${Math.round(stats.accuracy * 100)}%` : '—'} tone="orange" />
-        <StatCard icon={<Clock className="h-5 w-5" />} label={`Time (${range}d)`} value={formatDuration(stats.secondsLearning)} tone="blue" />
-        <StatCard icon={<Trophy className="h-5 w-5" />} label="Best score (all time)" value={allStats.bestScore ? `${Math.round(allStats.bestScore * 100)}%` : '—'} tone="violet" />
+        <StatCard icon={<BarChart3 className="h-5 w-5" />} label="Questions" value={stats.totalQuestions} hint={`${stats.correct} right · last ${range} days`} />
+        <StatCard icon={<Gauge className="h-5 w-5" />} label="Accuracy" value={stats.totalQuestions ? `${Math.round(stats.accuracy * 100)}%` : '—'} hint={`last ${range} days`} tone="orange" />
+        <StatCard icon={<Clock className="h-5 w-5" />} label="Time learning" value={formatDuration(stats.secondsLearning)} hint={`last ${range} days`} tone="blue" />
+        <StatCard icon={<Trophy className="h-5 w-5" />} label="Best score" hint="all time" value={allStats.bestScore ? `${Math.round(allStats.bestScore * 100)}%` : '—'} tone="violet" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="card p-5"><h2 className="h2 mb-3">XP per day</h2><ActivityChart data={series} /></div>
         <div className="card p-5"><h2 className="h2 mb-3">Accuracy per day</h2><AccuracyChart data={series} /></div>
       </div>
@@ -104,7 +104,7 @@ export default function ProgressPage() {
         <div className="mt-3 flex items-center gap-1.5 text-xs muted">Less {HEAT.map((h) => <span key={h} className={clsx('h-3 w-3 rounded-[3px]', h)} />)} More · daily goal {goal} XP</div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="card p-5"><h2 className="h2 mb-4">Grammar mastery</h2><MasteryBars rows={grammarMastery(grammar)} /></div>
         <div className="card p-5">
           <h2 className="h2 mb-3">Your weak areas</h2>
@@ -128,7 +128,7 @@ export default function ProgressPage() {
 
       <div className="card p-5">
         <h2 className="h2 mb-4">Vocabulary mastery by topic</h2>
-        <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
           {catMastery.map(({ c, total, m }) => (
             <li key={c}>
               <div className="mb-1 flex justify-between text-sm"><Link href={`/quiz/play?mode=practice&category=${c}`} className="font-medium hover:underline">{CATEGORY_LABELS[c]}</Link><span className="tabular-nums muted">{m}/{total}</span></div>

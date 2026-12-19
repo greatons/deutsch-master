@@ -6,12 +6,10 @@ import { ArrowLeft, Check, RotateCcw, X } from 'lucide-react';
 import type { AnsweredQuestion, MasteryRow, VocabItem } from '@/lib/types';
 import { buildFlashcards, flashcardQuestion } from '@/lib/quiz/engine';
 import { submitQuiz } from '@/lib/data';
-import { useAuth } from './Providers';
-import { GenderBadge, ProgressBar, SignInPrompt, SpeakButton, Spinner } from './ui';
+import { GenderBadge, ProgressBar, SpeakButton, Spinner } from './ui';
 
 /** Vocabulary memorisation: self-graded flashcards that feed the spaced-repetition schedule. */
 export function Flashcards({ vocab, mastery, onExit }: { vocab: VocabItem[]; mastery: Map<number, MasteryRow>; onExit: () => void }) {
-  const { user } = useAuth();
   const [seed, setSeed] = useState(0);
   const cards = useMemo(() => buildFlashcards({ vocab, bank: [], mastery }, 15), [vocab, mastery, seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
@@ -33,13 +31,13 @@ export function Flashcards({ vocab, mastery, onExit }: { vocab: VocabItem[]; mas
   };
 
   useEffect(() => {
-    if (!done || !user || !answers.length || saving || saved) return;
+    if (!done || !answers.length || saving || saved) return;
     setSaving(true);
     submitQuiz('flashcards', answers, answers.reduce((s, a) => s + a.timeMs, 0) / 1000)
       .then((r) => setSaved(`+${r.xp.total} XP · ${r.newly_mastered} newly mastered`))
       .catch((e) => setSaved(`Could not save: ${(e as Error).message}`))
       .finally(() => setSaving(false));
-  }, [done, user, answers, saving, saved]);
+  }, [done, answers, saving, saved]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -59,13 +57,12 @@ export function Flashcards({ vocab, mastery, onExit }: { vocab: VocabItem[]; mas
         <div className="card p-8 text-center">
           <h2 className="h1">Session complete</h2>
           <p className="mt-2 muted">You knew {known} of {answers.length} words.</p>
-          {user && <p className="mt-3 text-sm font-semibold text-brand-700 dark:text-brand-300">{saving ? <><Spinner className="mr-1 inline" />Saving…</> : saved}</p>}
+          {<p className="mt-3 text-sm font-semibold text-brand-700 dark:text-brand-300">{saving ? <><Spinner className="mr-1 inline" />Saving…</> : saved}</p>}
           <div className="mt-6 flex justify-center gap-2">
             <button className="btn-primary" onClick={() => { setSeed((s) => s + 1); setI(0); setAnswers([]); setSaved(null); }}><RotateCcw className="h-4 w-4" aria-hidden />Another round</button>
             <button className="btn-secondary" onClick={onExit}>Back to vocabulary</button>
           </div>
         </div>
-        {!user && <div className="mt-4"><SignInPrompt title="Save your flashcard progress" body="Sign in so the review system remembers which words you know and schedules the rest." /></div>}
       </div>
     );
   }
@@ -82,13 +79,13 @@ export function Flashcards({ vocab, mastery, onExit }: { vocab: VocabItem[]; mas
         {!flipped ? (
           <>
             <p className="text-xs font-semibold uppercase tracking-wide muted">What is the article?</p>
-            <p className="mt-4 font-display text-5xl font-bold">{v.word}</p>
+            <p lang="de" className="de-word mt-4 max-w-full font-display text-4xl font-bold sm:text-5xl">{v.word}</p>
             <p className="mt-3 muted">the {v.english}</p>
             <p className="mt-8 text-xs muted">Tap or press Space to reveal</p>
           </>
         ) : (
           <>
-            <div className="flex items-center gap-2"><p className="font-display text-5xl font-bold"><span className={`art-${v.gender}`}>{v.article}</span> {v.word}</p><SpeakButton text={`${v.article} ${v.word}`} /></div>
+            <div className="flex max-w-full items-center gap-2"><p lang="de" className="de-word min-w-0 font-display text-4xl font-bold sm:text-5xl"><span className={`art-${v.gender}`}>{v.article}</span> {v.word}</p><SpeakButton text={`${v.article} ${v.word}`} /></div>
             <div className="mt-3 flex items-center gap-2"><GenderBadge gender={v.gender} />{v.plural && <span className="text-sm"><span className="art-plural font-semibold">die</span> {v.plural}</span>}</div>
             <p className="mt-5 font-medium">{v.example_de}</p>
             <p className="text-sm muted">{v.example_en}</p>

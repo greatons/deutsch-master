@@ -1,62 +1,81 @@
-# Android app (online-only Trusted Web Activity)
+# Android app
 
-The Android app is a **Trusted Web Activity (TWA)**: a lightweight Play Store app that opens your live
-Vercel site full-screen in Chrome. It is the same online app — progress syncs with the web — and it needs an
-internet connection, exactly as required.
+The Android app (folder `mobile/`) is a small [Capacitor](https://capacitorjs.com) app that opens your live website
+full-screen. It behaves exactly as required:
 
-### Why TWA and not a WebView wrapper (Capacitor/Cordova)?
-Google **blocks OAuth sign-in inside embedded WebViews** (`Error 403: disallowed_useragent`). A TWA runs in
-Chrome itself, so "Sign in with Google" works normally. It also gets Chrome's speed and security updates.
+- **Online-only**: lessons, vocabulary and quizzes load from the internet. Without a connection the app shows
+  *"Internet connection required. Please reconnect to continue learning."* (`mobile/www/offline.html`).
+- **Progress stays in the app**: the app keeps learning progress in its own private storage on the phone.
+  - **Uninstalling the app deletes the progress.**
+  - Android backup and phone-to-phone transfer are switched off for this app (`allowBackup="false"` and
+    `data_extraction_rules.xml`), so progress is not restored after reinstalling.
+- **No ads inside the app**: Google AdSense isn't allowed in apps' WebViews, so banners only show on the website
+  (the app identifies itself with `DeutschMasterApp` in its user agent).
 
-## Requirements
-- The site deployed on HTTPS at its final domain (see DEPLOYMENT.md).
-- `/manifest.webmanifest` and the icons are already provided by the app.
-- A Google Play developer account (one-time US$25).
+You don't need Android Studio: GitHub builds the app for you.
 
-## Option A — PWABuilder (no local tools)
-1. Open <https://www.pwabuilder.com>, enter your site URL, click **Package for stores → Android**.
-2. Package ID: `com.deutschmaster.app` (or your own — keep it permanent). App name: *Deutsch Master*.
-3. Leave **"Enable offline"/fallback caching off** (the app is online-only).
-4. Download the package. It contains a signed `.aab` for Play, plus `assetlinks.json` and the signing key — **back up the key**.
+## 1. Build a test app (APK) on GitHub
+1. Make sure your latest code is on GitHub, including the hidden `.github` folder.
+2. On GitHub, open your repository → **Actions** tab. If asked, click **"I understand my workflows, go ahead and enable them"**.
+3. Click **Build Android app** on the left → **Run workflow** (right side).
+4. Fill in:
+   - **Your website address**: e.g. `https://deutsch-master.vercel.app` (your real Vercel address, starting with `https://`)
+   - **Version number**: `1`
+   - **Version name**: `1.0.0`
+5. Click the green **Run workflow** button. The build takes about 5–10 minutes.
+6. When it shows a green ✓, click the run → scroll to **Artifacts** → download **deutsch-master-test-app-v1.0.0**.
+   It's a `.zip` containing `app-debug.apk`.
 
-## Option B — Bubblewrap CLI
+## 2. Install the test app on your phone
+1. Send `app-debug.apk` to your phone (Google Drive, email to yourself, or USB).
+2. Tap the file. Android asks to allow installing apps from this source: **Settings → Allow**.
+3. Tap **Install**, then **Open**.
+
+Each test build is signed with a temporary key, so to install a newer test build, **uninstall the old one first**.
+(Uninstalling also deletes your test progress, as designed.)
+
+## 3. Publish on Google Play
+Google Play needs a **signed App Bundle (`.aab`)**, made with your own permanent signing key.
+
+### 3a. Create your signing key (once)
+You need a keystore file. Keep it and its passwords **safe forever**: you need the same key for every update.
+- With Java installed: `keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+- Or ask for help to create one.
+
+Never upload the keystore file itself to GitHub.
+
+### 3b. Add the key to GitHub as secrets
+Repository → **Settings → Secrets and variables → Actions → New repository secret**. Add four secrets:
+
+| Name | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the keystore file converted to base64 text (`base64 -w0 upload.keystore` on Linux/Mac, or `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.keystore"))` in PowerShell) |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `upload` (or the alias you chose) |
+| `ANDROID_KEY_PASSWORD` | the key password (often the same as the keystore password) |
+
+### 3c. Build and upload
+1. Run **Build Android app** again. With the secrets set, it also produces **deutsch-master-play-store-…** containing `app-release.aab`.
+2. In **Google Play Console** (one-time US$25) → **Create app** → upload the `.aab` to **Internal testing** first.
+3. Turn on **Play App Signing** when asked (recommended).
+4. For each later update, run the workflow with a **higher version number** (2, 3, …).
+
+### Store listing notes
+- **Data safety form**: the app collects no personal data. Learning progress is stored only on the device and is
+  not shared. Contact messages are only sent if the user writes one on the website's contact page.
+- **Ads**: declare *no ads* (the app doesn't show AdSense).
+- Screenshots: take them from the test app. Icon: `public/icons/icon-512.png`.
+
+## Changing the website address later
+Run the workflow again with the new address. The address is written into `mobile/capacitor.config.json` and
+`mobile/www/offline.html` during the build.
+
+## Building locally (optional, for developers)
+Requires Node 24+, JDK 21 and the Android SDK (Android Studio):
 ```bash
-npm i -g @bubblewrap/cli          # downloads a JDK and the Android SDK on first run
-mkdir deutsch-master-android && cd deutsch-master-android
-bubblewrap init --manifest https://YOUR_DOMAIN/manifest.webmanifest
-# or start from the template: cp ../android/twa-manifest.json . && edit host/URLs
-bubblewrap build                   # produces app-release-bundle.aab and app-release-signed.apk
+cd mobile
+npm ci
+node scripts/set-site-url.mjs https://your-site.vercel.app
+npx cap sync android
+cd android && ./gradlew assembleDebug    # → app/build/outputs/apk/debug/app-debug.apk
 ```
-Template: [`android/twa-manifest.json`](../android/twa-manifest.json).
-
-## Digital Asset Links (removes the browser address bar)
-Android must verify that the site and app belong together.
-1. Get the SHA-256 fingerprint of the signing key:
-   - With **Play App Signing** (recommended): Play Console → your app → **Setup → App integrity** → copy the
-     *App signing key certificate* SHA-256.
-   - Local key: `keytool -list -v -keystore android.keystore -alias android`
-2. Set in Vercel and redeploy:
-   ```
-   ANDROID_PACKAGE_NAME=com.deutschmaster.app
-   ANDROID_SHA256_FINGERPRINTS=AA:BB:CC:...   # comma-separate several (upload key + Play signing key)
-   ```
-3. Check `https://YOUR_DOMAIN/.well-known/assetlinks.json` returns your package and fingerprint.
-
-If the address bar still shows inside the app, the fingerprint or package name doesn't match.
-
-## Google sign-in inside the app
-Nothing extra is needed: the TWA uses Chrome, and the OAuth redirect returns to your domain, which the TWA
-keeps full-screen. Make sure the Supabase redirect URL `https://YOUR_DOMAIN/auth/callback` is allowed.
-
-## Publish on Google Play
-1. Play Console → **Create app** → upload the `.aab` to an internal testing track first.
-2. Store listing: description, screenshots (take them from the running app), 512×512 icon (`public/icons/icon-512.png`).
-3. **Data safety** form: the app collects name, email and profile photo (Google sign-in) and app activity
-   (learning progress); data is encrypted in transit; users can request deletion. If ads are enabled, declare
-   advertising ID usage by AdSense.
-4. Content rating questionnaire, target audience (13+), then promote to production.
-
-## Online-only behaviour on Android
-- If the device is offline when the app starts, the service worker shows *"Internet connection required.
-  Please reconnect to continue learning."* with a **Try again** button — never cached lessons.
-- If the connection drops during use, the same message covers the screen until it returns.

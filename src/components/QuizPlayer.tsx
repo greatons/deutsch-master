@@ -10,8 +10,7 @@ import { submitQuiz, type QuizResult } from '@/lib/data';
 import { ARTICLE_GENDER, articleColor } from '@/lib/grammar';
 import { levelForXp, quizScore, XP } from '@/lib/gamification';
 import { ACHIEVEMENTS } from '@/lib/gamification';
-import { useAuth } from './Providers';
-import { AdBanner, ColoredSentence, ProgressBar, SignInPrompt, SpeakButton, Spinner } from './ui';
+import { AdBanner, ColoredSentence, ProgressBar, SpeakButton, Spinner } from './ui';
 
 const optionLabel = (q: QuizQuestion, o: string) => (q.type === 'gender' ? o.charAt(0).toUpperCase() + o.slice(1) : o);
 
@@ -21,7 +20,7 @@ function Sentence({ q, answered }: { q: QuizQuestion; answered: boolean }) {
     const isWord = q.type === 'article' || q.type === 'gender';
     return (
       <div className="flex items-center justify-center gap-2">
-        <p className={clsx('text-center font-display font-bold', isWord ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl')}>
+        <p lang="de" className={clsx('de-word min-w-0 text-center font-display font-bold', isWord ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-3xl')}>
           {isWord && answered && q.article ? (
             <><span className={`art-${q.article === 'plural' ? 'plural' : articleColor(q.article)}`}>{q.article === 'plural' ? 'die' : q.article}</span> {q.sentence}</>
           ) : q.type === 'case_id' || q.type === 'de_en' ? <ColoredSentence text={q.sentence} gender={q.article ? (q.article === 'plural' ? 'plural' : ARTICLE_GENDER[q.article]) : undefined} /> : q.sentence}
@@ -33,7 +32,7 @@ function Sentence({ q, answered }: { q: QuizQuestion; answered: boolean }) {
   const [before, after] = q.sentence.split('___');
   const slot = q.article ? (q.article === 'plural' ? 'plural' : articleColor(q.answer)) : null;
   return (
-    <p className="text-center font-display text-2xl font-bold leading-snug sm:text-3xl">
+    <p lang="de" className="de-word text-center font-display text-2xl font-bold leading-snug sm:text-3xl">
       {before}
       <span className={clsx('mx-1 inline-block min-w-[3.5rem] rounded-lg border-b-4 px-2', answered ? `border-transparent art-${slot ?? 'neuter'}` : 'border-brand-400 text-transparent')}>
         {answered ? q.answer : '___'}
@@ -56,7 +55,6 @@ export interface QuizPlayerProps {
 }
 
 export function QuizPlayer({ questions, mode, title, lessonId, timeLimitSeconds, passTarget, exitHref = '/quiz', onRestart, onFinished }: QuizPlayerProps) {
-  const { user } = useAuth();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [answers, setAnswers] = useState<AnsweredQuestion[]>([]);
@@ -74,7 +72,6 @@ export function QuizPlayer({ questions, mode, title, lessonId, timeLimitSeconds,
     if (!final.length) { setPhase('done'); return; }
     setPhase('submitting');
     const duration = (Date.now() - startedAt.current) / 1000;
-    if (!user) { setPhase('done'); onFinished?.(null, final); return; }
     try {
       const r = await submitQuiz(mode, final, duration, lessonId);
       setResult(r);
@@ -89,7 +86,7 @@ export function QuizPlayer({ questions, mode, title, lessonId, timeLimitSeconds,
       setSubmitError((e as Error).message);
     }
     setPhase('done');
-  }, [user, mode, lessonId, onFinished]);
+  }, [mode, lessonId, onFinished]);
 
   const choose = useCallback((option: string) => {
     if (selected || phase !== 'playing' || !q) return;
@@ -143,7 +140,7 @@ export function QuizPlayer({ questions, mode, title, lessonId, timeLimitSeconds,
     if (phase === 'submitting' || (phase === 'playing' && timed)) {
       return <div className="card grid place-items-center gap-3 p-16 text-center"><Spinner className="h-6 w-6" /><p className="muted">Saving your results…</p></div>;
     }
-    return <Results answers={answers} result={result} error={submitError} mode={mode} title={title} lessonId={lessonId} passTarget={passTarget} exitHref={exitHref} onRestart={onRestart} signedIn={!!user} />;
+    return <Results answers={answers} result={result} error={submitError} mode={mode} title={title} lessonId={lessonId} passTarget={passTarget} exitHref={exitHref} onRestart={onRestart} />;
   }
   if (!q) return null;
   const isCorrect = selected === q.answer;
@@ -191,7 +188,7 @@ export function QuizPlayer({ questions, mode, title, lessonId, timeLimitSeconds,
           {selected && !timed && (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={clsx('mt-6 rounded-2xl border p-4', isCorrect ? 'border-brand-200 bg-brand-50 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10')} role="status" aria-live="polite">
               <div className="flex items-center gap-2 font-display font-bold">
-                {isCorrect ? <><Check className="h-5 w-5 text-brand-600" aria-hidden /> Richtig! {user && <span className="ml-1 text-sm font-semibold text-brand-700 dark:text-brand-300">+{XP.correctAnswer} XP</span>}</> : <><X className="h-5 w-5 text-red-600" aria-hidden /> Not quite — the answer is “{optionLabel(q, q.answer)}”</>}
+                {isCorrect ? <><Check className="h-5 w-5 text-brand-600" aria-hidden /> Richtig! {<span className="ml-1 text-sm font-semibold text-brand-700 dark:text-brand-300">+{XP.correctAnswer} XP</span>}</> : <><X className="h-5 w-5 text-red-600" aria-hidden /> Not quite — the answer is “{optionLabel(q, q.answer)}”</>}
               </div>
               <p className="mt-2 flex gap-2 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden /><span>{q.explanation}</span></p>
             </motion.div>
@@ -210,9 +207,9 @@ export function QuizPlayer({ questions, mode, title, lessonId, timeLimitSeconds,
   );
 }
 
-function Results({ answers, result, error, mode, title, lessonId, passTarget, exitHref, onRestart, signedIn }: {
+function Results({ answers, result, error, mode, title, lessonId, passTarget, exitHref, onRestart }: {
   answers: AnsweredQuestion[]; result: QuizResult | null; error: string | null; mode: QuizMode; title: string; lessonId?: string;
-  passTarget?: number; exitHref: string; onRestart?: () => void; signedIn: boolean;
+  passTarget?: number; exitHref: string; onRestart?: () => void;
 }) {
   const correct = answers.filter((a) => a.correct).length;
   const score = quizScore(correct, answers.length);
@@ -244,7 +241,7 @@ function Results({ answers, result, error, mode, title, lessonId, passTarget, ex
         <div className="p-6">
           {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">Your answers could not be saved: {error}</p>}
           {result && (
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-2xl bg-surface-muted p-4 text-center"><Zap className="mx-auto h-5 w-5 text-brand-600" aria-hidden /><div className="mt-1 font-display text-2xl font-bold">+{result.xp.total}</div><div className="text-xs muted">XP earned</div></div>
               <div className="rounded-2xl bg-surface-muted p-4 text-center"><Flame className="mx-auto h-5 w-5 text-orange-500" aria-hidden /><div className="mt-1 font-display text-2xl font-bold">{result.streak}</div><div className="text-xs muted">day streak</div></div>
               <div className="rounded-2xl bg-surface-muted p-4 text-center"><Trophy className="mx-auto h-5 w-5 text-violet-500" aria-hidden /><div className="mt-1 font-display text-2xl font-bold">{levelForXp(result.xp_total).name}</div><div className="text-xs muted">Level {result.level_after}</div></div>
@@ -254,7 +251,6 @@ function Results({ answers, result, error, mode, title, lessonId, passTarget, ex
             <ul className="mt-4 space-y-1 text-sm">{breakdown.map(([k, v]) => <li key={k} className="flex justify-between"><span className="muted">{k}</span><span className="font-semibold tabular-nums">+{v} XP</span></li>)}</ul>
           )}
           {result?.answer_cap_reached && <p className="mt-3 text-xs muted">You have reached today&apos;s XP limit for answers ({XP.dailyAnswerCap} XP). Keep practising — your mastery still improves!</p>}
-          {!signedIn && <div className="mt-2"><SignInPrompt title="Save this result" body="You are practising as a guest, so this result was not saved. Sign in with Google to keep your XP, streak, mistakes and vocabulary mastery." /></div>}
 
           {wrong.length > 0 && (
             <div className="mt-6">
@@ -268,14 +264,14 @@ function Results({ answers, result, error, mode, title, lessonId, passTarget, ex
                   </li>
                 ))}
               </ul>
-              {signedIn && <Link href="/mistakes" className="btn-secondary mt-3">Open mistake review</Link>}
+              {<Link href="/mistakes" className="btn-secondary mt-3">Open mistake review</Link>}
             </div>
           )}
 
           <div className="mt-6 flex flex-wrap gap-2">
             {onRestart && <button className="btn-primary" onClick={onRestart}><RotateCcw className="h-4 w-4" aria-hidden />Practise again</button>}
             <Link href={exitHref} className="btn-secondary">{lessonId ? 'Back to learning path' : 'Back to Quiz Center'}</Link>
-            {signedIn && mode !== 'review' && <Link href="/quiz/play?mode=review" className="btn-ghost">Personalised review</Link>}
+            {mode !== 'review' && <Link href="/quiz/play?mode=review" className="btn-ghost">Personalised review</Link>}
           </div>
         </div>
       </div>

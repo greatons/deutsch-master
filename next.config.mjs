@@ -4,6 +4,10 @@ const nextConfig = {
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'lh3.googleusercontent.com' }],
   },
+  // Sign-in and the leaderboard were removed (progress is saved on the device); send old links to the app.
+  async redirects() {
+    return ['/login', '/signup', '/leaderboard', '/auth/callback'].map((source) => ({ source, destination: '/dashboard', permanent: false }));
+  },
   async headers() {
     return [
       {

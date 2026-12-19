@@ -1,0 +1,16 @@
+{
+  "appId": "com.deutschmaster.app",
+  "appName": "Deutsch Master",
+  "webDir": "www",
+  "appendUserAgent": "DeutschMasterApp",
+  "backgroundColor": "#fafbf9",
+  "server": {
+    "url": "https://deutsch-master.vercel.app/dashboard",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

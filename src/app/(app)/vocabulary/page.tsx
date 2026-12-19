@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
 import { toast } from 'sonner';
 import { BookOpen, CheckCircle2, Layers, Play, Search, X } from 'lucide-react';
-import { useAuth } from '@/components/Providers';
 import { AdBanner, EmptyState, ErrorState, GenderBadge, PageHeader, PageSkeleton, ProgressBar, SpeakButton, Spinner, useAsync } from '@/components/ui';
 import { Flashcards } from '@/components/Flashcards';
 import { getMastery, getVocabulary, markVocabMastered } from '@/lib/data';
@@ -16,7 +15,6 @@ const PAGE = 60;
 
 function VocabularyInner() {
   const params = useSearchParams();
-  const { user } = useAuth();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [gender, setGender] = useState<Gender | 'all'>('all');
@@ -27,9 +25,9 @@ function VocabularyInner() {
   const [marking, setMarking] = useState<number | null>(null);
 
   const { data, error, loading, reload } = useAsync(async () => {
-    const [vocab, mastery] = await Promise.all([getVocabulary(), user ? getMastery() : Promise.resolve(new Map<number, MasteryRow>())]);
+    const [vocab, mastery] = await Promise.all([getVocabulary(), getMastery()]);
     return { vocab, mastery };
-  }, [user?.id]);
+  }, []);
 
   useEffect(() => setLimit(PAGE), [q, cat, gender, level, status]);
 
@@ -67,7 +65,7 @@ function VocabularyInner() {
           <Link href={`/quiz/play?mode=practice${cat !== 'all' ? `&category=${cat}` : ''}`} className="btn-primary"><Play className="h-4 w-4" aria-hidden />Practise{cat !== 'all' ? ` ${CATEGORY_LABELS[cat]}` : ''}</Link>
         </div>} />
 
-      {user && (
+      {(
         <div className="card mb-5 flex flex-wrap items-center gap-4 p-4">
           <div className="min-w-[10rem] flex-1"><div className="text-sm font-semibold">{masteredCount} of {data.vocab.length} mastered</div><ProgressBar value={masteredCount / data.vocab.length} className="mt-2" label="Vocabulary mastered" /></div>
           <div className="flex gap-4 text-xs muted"><span><b className="art-masculine">der</b> masculine</span><span><b className="art-feminine">die</b> feminine</span><span><b className="art-neuter">das</b> neuter</span><span><b className="art-plural">die</b> plural</span></div>
@@ -92,7 +90,7 @@ function VocabularyInner() {
         <select className="input w-auto" value={level} onChange={(e) => setLevel(e.target.value as 'all' | 'A1' | 'A2')} aria-label="Level">
           <option value="all">A1 + A2</option><option value="A1">A1</option><option value="A2">A2</option>
         </select>
-        {user && (
+        {(
           <select className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value as typeof status)} aria-label="Learning status">
             <option value="all">Any status</option><option value="new">New</option><option value="learning">Learning</option><option value="mastered">Mastered</option>
           </select>
@@ -103,7 +101,7 @@ function VocabularyInner() {
       {filtered.length === 0 ? (
         <EmptyState icon={<BookOpen className="h-6 w-6" />} title="No words match" body="Try a different search or filter." />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.slice(0, limit).map((v) => {
             const m = data.mastery.get(v.id);
             const mastered = m ? isMastered(m) : false;
@@ -111,7 +109,7 @@ function VocabularyInner() {
               <li key={v.id} className={clsx('rounded-2xl border p-4', `bg-art-${v.gender}`)}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-display text-xl font-bold"><span className={`art-${v.gender}`}>{v.article}</span> {v.word}</div>
+                    <div lang="de" className="de-word font-display text-xl font-bold"><span className={`art-${v.gender}`}>{v.article}</span> {v.word}</div>
                     <div className="text-sm muted">the {v.english}</div>
                   </div>
                   <SpeakButton text={`${v.article} ${v.word}`} />
@@ -121,7 +119,7 @@ function VocabularyInner() {
                   <div className="flex items-center gap-2"><dt className="w-14 shrink-0 text-xs font-semibold uppercase muted">Gender</dt><dd><GenderBadge gender={v.gender} /> <span className="ml-1 text-xs muted">{CATEGORY_LABELS[v.category]} · {v.level}</span></dd></div>
                 </dl>
                 <p className="mt-3 border-t border-black/5 pt-3 text-sm dark:border-white/10"><span className="font-medium">{v.example_de}</span><br /><span className="muted">{v.example_en}</span></p>
-                {user && (
+                {(
                   <div className="mt-3 flex items-center gap-2">
                     <ProgressBar value={(m?.mastery ?? 0) / 100} className="h-1.5" label={`Mastery of ${v.word}`} />
                     <span className="w-10 text-right text-xs tabular-nums muted">{m?.mastery ?? 0}%</span>

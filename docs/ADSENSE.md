@@ -5,6 +5,9 @@ lesson, never inside interactive content), vocabulary page bottom, quiz results 
 never shown over answers, as pop-ups, as video, or full-screen. Each slot reserves its height so the layout
 does not jump when an ad loads. If AdSense is not configured, nothing is rendered.
 
+**Website only:** AdSense is not allowed inside Android apps' WebViews, so banners are hidden in the Android app
+(it is detected by `DeutschMasterApp` in the user agent). For in-app ads you would need Google AdMob instead.
+
 AdSense approval is decided by Google and is **not guaranteed**. Sites typically need original, useful content,
 clear navigation, a privacy policy and some real traffic.
 
