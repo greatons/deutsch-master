@@ -33,7 +33,7 @@ jobs:
       VERSION_NAME: ${{ inputs.version_name }}
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check the inputs
         run: |
@@ -41,18 +41,21 @@ jobs:
           [[ "$VERSION_NAME" =~ ^[0-9A-Za-z.-]{1,20}$ ]] || { echo "::error::Version name may only contain letters, numbers, dots and dashes"; exit 1; }
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
       - name: Set up the Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The old "tools" package no longer exists; only platform-tools is needed.
+          packages: platform-tools
 
       - name: Install Capacitor
         working-directory: mobile
